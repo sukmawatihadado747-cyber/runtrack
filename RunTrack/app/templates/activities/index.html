@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Aktivitas Olahraga{% endblock %}
+{% block page_title %}Aktivitas Olahraga{% endblock %}
+{% block page_subtitle %}Tambahkan, lihat detail, edit, atau hapus catatan olahraga Anda{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Form Tambah Aktivitas -->
+  <div class="col-lg-4 animate-in">
+    <div class="sport-card p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="kpi-icon kpi-icon-green" style="width: 40px; height: 40px;">
+          <i class="bi bi-plus-lg"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold mb-0">Tambah Aktivitas</h6>
+          <small class="text-muted">Catat sesi latihan terbaru</small>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('activities.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('activities.index') }}">
+
+        <div class="mb-3">
+          <label for="nama_aktivitas" class="form-label fw-semibold small">Nama Aktivitas</label>
+          <input type="text" id="nama_aktivitas" name="nama_aktivitas" class="form-control" placeholder="Contoh: Lari Sore 5K" maxlength="150" required>
+        </div>
+
+        <div class="mb-3">
+          <label for="jenis_olahraga" class="form-label fw-semibold small">Jenis Olahraga</label>
+          <select id="jenis_olahraga" name="jenis_olahraga" class="form-select" required>
+            {% for sport in sports %}
+              <option value="{{ sport }}">{{ sport }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="tanggal" class="form-label fw-semibold small">Tanggal</label>
+          <input type="date" id="tanggal" name="tanggal" class="form-control" value="{{ today_str }}" required>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label for="jarak_km" class="form-label fw-semibold small">Jarak (KM)</label>
+            <input type="number" id="jarak_km" name="jarak_km" step="0.01" min="0.01" max="1000" class="form-control" placeholder="5.2" required>
+          </div>
+          <div class="col-6">
+            <label for="durasi_menit" class="form-label fw-semibold small">Durasi (Menit)</label>
+            <input type="number" id="durasi_menit" name="durasi_menit" step="0.1" min="1" max="1440" class="form-control" placeholder="32" required>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="catatan" class="form-label fw-semibold small">Catatan</label>
+          <textarea id="catatan" name="catatan" rows="3" class="form-control" maxlength="1000" placeholder="Rute, kondisi fisik, atau catatan lainnya..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-sport w-100">
+          <i class="bi bi-check2-circle me-1"></i>Simpan Aktivitas
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daftar Aktivitas -->
+  <div class="col-lg-8 animate-in delay-1">
+    <div class="sport-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Daftar Aktivitas Anda</h6>
+          <small class="text-muted">Total {{ activities|length }} aktivitas tercatat</small>
+        </div>
+        <a href="{{ url_for('activities.history') }}" class="btn btn-sm btn-sport-outline">
+          <i class="bi bi-funnel me-1"></i>Cari & Filter Riwayat
+        </a>
+      </div>
+
+      {% if activities %}
+        <div class="table-responsive">
+          <table class="table table-sport align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Aktivitas</th>
+                <th>Jenis</th>
+                <th>Tanggal</th>
+                <th>Jarak</th>
+                <th>Durasi</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for act in activities %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ act.nama_aktivitas }}</div>
+                    <small class="text-muted">{{ act.kecepatan_kmj }} km/jam &bull; {{ act.pace_label }}</small>
+                  </td>
+                  <td>
+                    <span class="badge badge-sport {{ 'badge-lari' if act.jenis_olahraga == 'Lari' else 'badge-jalan' if act.jenis_olahraga == 'Jalan Kaki' else 'badge-sepeda' }}">
+                      {{ act.jenis_olahraga }}
+                    </span>
+                  </td>
+                  <td class="text-nowrap">{{ act.tanggal_display }}</td>
+                  <td class="fw-bold text-success">{{ act.jarak_km }} km</td>
+                  <td>{{ act.durasi_menit }} mnt</td>
+                  <td class="text-end text-nowrap">
+                    <button type="button"
+                            class="btn btn-sm btn-light rounded-3 btn-detail-activity"
+                            data-id="{{ act.id }}"
+                            title="Detail">
+                      <i class="bi bi-eye text-success"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-light rounded-3 btn-edit-activity"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editActivityModal"
+                            data-id="{{ act.id }}"
+                            data-nama="{{ act.nama_aktivitas }}"
+                            data-jenis="{{ act.jenis_olahraga }}"
+                            data-tanggal="{{ act.tanggal_str }}"
+                            data-jarak="{{ act.jarak_km }}"
+                            data-durasi="{{ act.durasi_menit }}"
+                            data-catatan="{{ act.catatan or '' }}"
+                            title="Edit">
+                      <i class="bi bi-pencil text-primary"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-light rounded-3 btn-delete-activity"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deleteActivityModal"
+                            data-id="{{ act.id }}"
+                            data-nama="{{ act.nama_aktivitas }}"
+                            title="Hapus">
+                      <i class="bi bi-trash text-danger"></i>
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-5">
+          <div class="kpi-icon kpi-icon-green mx-auto mb-3"><i class="bi bi-lightning-charge"></i></div>
+          <h6 class="fw-bold">Belum Ada Catatan Aktivitas</h6>
+          <p class="text-muted small mb-0">Gunakan formulir di sebelah kiri untuk mulai mencatat aktivitas olahraga Anda.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% include "partials/_activity_modals.html" %}
+{% endblock %}

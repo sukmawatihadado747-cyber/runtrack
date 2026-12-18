@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Target Olahraga{% endblock %}
+{% block page_title %}Target Olahraga{% endblock %}
+{% block page_subtitle %}Buat target harian dan mingguan dengan perhitungan progres otomatis{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Form Tambah Target -->
+  <div class="col-lg-4 animate-in">
+    <div class="sport-card p-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="kpi-icon kpi-icon-green" style="width: 40px; height: 40px;">
+          <i class="bi bi-bullseye"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold mb-0">Buat Target Baru</h6>
+          <small class="text-muted">Otomatis dihitung dari aktivitas</small>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('goals.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label for="judul" class="form-label fw-semibold small">Judul Target</label>
+          <input type="text" id="judul" name="judul" class="form-control" placeholder="Contoh: Lari 20 KM Minggu Ini" maxlength="150" required>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label for="periode" class="form-label fw-semibold small">Periode</label>
+            <select id="periode" name="periode" class="form-select" required>
+              <option value="Harian">Harian</option>
+              <option value="Mingguan" selected>Mingguan</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label for="jenis_olahraga" class="form-label fw-semibold small">Olahraga</label>
+            <select id="jenis_olahraga" name="jenis_olahraga" class="form-select" required>
+              {% for sp in goal_sports %}
+                <option value="{{ sp }}">{{ sp }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="addGoalTipe" class="form-label fw-semibold small">Kategori Target</label>
+          <select id="addGoalTipe" name="tipe_target" class="form-select" required>
+            {% for gt in goal_types %}
+              <option value="{{ gt }}">{{ gt }}</option>
+            {% endfor %}
+          </select>
+          <small id="addGoalUnitHint" class="text-success fw-medium d-block mt-1">Satuan: Kilometer (km)</small>
+        </div>
+
+        <div class="mb-4">
+          <label for="nilai_target" class="form-label fw-semibold small">Nilai Target</label>
+          <input type="number" id="nilai_target" name="nilai_target" step="0.01" min="0.01" max="5000" class="form-control" placeholder="Contoh: 20" required>
+        </div>
+
+        <button type="submit" class="btn btn-sport w-100">
+          <i class="bi bi-plus-circle me-1"></i>Simpan Target
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daftar Target & Progress -->
+  <div class="col-lg-8 animate-in delay-1">
+    <div class="sport-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <h6 class="fw-bold mb-0">Progres Target Anda</h6>
+          <small class="text-muted">Persentase dihitung otomatis dari aktivitas pada periode terkait</small>
+        </div>
+        <div class="btn-group btn-group-sm" role="group">
+          <a href="{{ url_for('goals.index') }}" class="btn {{ 'btn-success' if not active_periode else 'btn-light border' }}">Semua</a>
+          <a href="{{ url_for('goals.index', periode='Harian') }}" class="btn {{ 'btn-success' if active_periode == 'Harian' else 'btn-light border' }}">Harian</a>
+          <a href="{{ url_for('goals.index', periode='Mingguan') }}" class="btn {{ 'btn-success' if active_periode == 'Mingguan' else 'btn-light border' }}">Mingguan</a>
+        </div>
+      </div>
+
+      {% if goals %}
+        <div class="row g-3">
+          {% for g in goals %}
+            <div class="col-md-6">
+              <div class="p-3 rounded-4 border bg-light h-100 d-flex flex-column justify-content-between">
+                <div>
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <span class="badge {{ 'bg-success-subtle text-success' if g.periode == 'Mingguan' else 'bg-dark-subtle text-dark' }} rounded-pill mb-1">
+                        {{ g.periode }}
+                      </span>
+                      <span class="badge bg-white text-secondary border rounded-pill mb-1">{{ g.jenis_olahraga }}</span>
+                      <h6 class="fw-bold mb-0">{{ g.judul }}</h6>
+                    </div>
+                    <div class="dropdown">
+                      <button class="btn btn-sm btn-light border rounded-3" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-three-dots-vertical"></i>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3">
+                        <li>
+                          <button type="button"
+                                  class="dropdown-item btn-edit-goal"
+                                  data-bs-toggle="modal"
+                                  data-bs-target="#editGoalModal"
+                                  data-id="{{ g.id }}"
+                                  data-judul="{{ g.judul }}"
+                                  data-periode="{{ g.periode }}"
+                                  data-tipe="{{ g.tipe_target }}"
+                                  data-jenis="{{ g.jenis_olahraga }}"
+                                  data-nilai="{{ g.nilai_target }}">
+                            <i class="bi bi-pencil me-2 text-primary"></i>Edit Target
+                          </button>
+                        </li>
+                        <li>
+                          <button type="button"
+                                  class="dropdown-item text-danger btn-delete-goal"
+                                  data-bs-toggle="modal"
+                                  data-bs-target="#deleteGoalModal"
+                                  data-id="{{ g.id }}"
+                                  data-judul="{{ g.judul }}">
+                            <i class="bi bi-trash me-2"></i>Hapus Target
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="text-muted mb-2" style="font-size: 0.78rem;">
+                    <i class="bi bi-calendar-range me-1"></i>{{ g.periode_label }}
+                  </div>
+                </div>
+
+                <div>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold">{{ g.tipe_target }}</span>
+                    <span class="fw-bold {{ 'text-success' if g.tercapai else 'text-dark' }}">
+                      {{ g.persentase }}%
+                      {% if g.tercapai %}
+                        <i class="bi bi-check-circle-fill text-success ms-1"></i>
+                      {% endif %}
+                    </span>
+                  </div>
+                  <div class="progress sport-progress mb-2">
+                    <div class="progress-bar {{ 'achieved' if g.tercapai else '' }}" role="progressbar" style="width: {{ g.persentase_bar }}%;"></div>
+                  </div>
+                  <div class="d-flex justify-content-between small text-muted">
+                    <span>Tercapai: <strong class="text-dark">{{ g.nilai_tercapai }} {{ g.satuan }}</strong></span>
+                    <span>Target: <strong>{{ g.nilai_target }} {{ g.satuan }}</strong></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center py-5">
+          <div class="kpi-icon kpi-icon-green mx-auto mb-3"><i class="bi bi-trophy"></i></div>
+          <h6 class="fw-bold">Belum Ada Target Olahraga</h6>
+          <p class="text-muted small mb-0">Buat target harian atau mingguan pertama Anda melalui formulir di samping.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Target -->
+<div class="modal fade" id="editGoalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <form id="editGoalForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-success me-2"></i>Edit Target Olahraga</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Judul Target</label>
+            <input type="text" id="editGoalJudul" name="judul" class="form-control" maxlength="150" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Periode</label>
+              <select id="editGoalPeriode" name="periode" class="form-select" required>
+                <option value="Harian">Harian</option>
+                <option value="Mingguan">Mingguan</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Olahraga</label>
+              <select id="editGoalJenis" name="jenis_olahraga" class="form-select" required>
+                {% for sp in goal_sports %}
+                  <option value="{{ sp }}">{{ sp }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Kategori Target</label>
+            <select id="editGoalTipe" name="tipe_target" class="form-select" required>
+              {% for gt in goal_types %}
+                <option value="{{ gt }}">{{ gt }}</option>
+              {% endfor %}
+            </select>
+            <small id="editGoalUnitHint" class="text-success fw-medium d-block mt-1">Satuan: Kilometer (km)</small>
+          </div>
+          <div>
+            <label class="form-label fw-semibold small">Nilai Target</label>
+            <input type="number" id="editGoalNilai" name="nilai_target" step="0.01" min="0.01" max="5000" class="form-control" required>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-sport">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Hapus Target -->
+<div class="modal fade" id="deleteGoalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <form id="deleteGoalForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body text-center p-4">
+          <div class="kpi-icon bg-danger-subtle text-danger mx-auto mb-3" style="width: 56px; height: 56px;">
+            <i class="bi bi-trash3-fill fs-4"></i>
+          </div>
+          <h5 class="fw-bold mb-2">Hapus Target?</h5>
+          <p class="text-muted small mb-4">Hapus target <strong id="deleteGoalName">ini</strong>?</p>
+          <div class="d-flex gap-2 justify-content-center">
+            <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-danger rounded-3 px-3">Ya, Hapus</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

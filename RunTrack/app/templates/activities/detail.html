@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Detail Aktivitas{% endblock %}
+{% block page_title %}Detail Aktivitas{% endblock %}
+{% block page_subtitle %}Informasi lengkap catatan olahraga Anda{% endblock %}
+
+{% block content %}
+<div class="sport-card p-4 mx-auto animate-in" style="max-width: 720px;">
+  <div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <span class="badge badge-sport {{ 'badge-lari' if activity.jenis_olahraga == 'Lari' else 'badge-jalan' if activity.jenis_olahraga == 'Jalan Kaki' else 'badge-sepeda' }} mb-2">
+        {{ activity.jenis_olahraga }}
+      </span>
+      <h4 class="fw-bold mb-1">{{ activity.nama_aktivitas }}</h4>
+      <div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ activity.tanggal_display }}</div>
+    </div>
+    <a href="{{ url_for('activities.index') }}" class="btn btn-light rounded-3">
+      <i class="bi bi-arrow-left me-1"></i>Kembali
+    </a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="p-3 rounded-3 bg-light">
+        <div class="small text-muted">Jarak</div>
+        <div class="fw-bold fs-5 text-success">{{ activity.jarak_km }} km</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-3 rounded-3 bg-light">
+        <div class="small text-muted">Durasi</div>
+        <div class="fw-bold fs-5">{{ activity.durasi_menit }} mnt</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-3 rounded-3 bg-light">
+        <div class="small text-muted">Kecepatan</div>
+        <div class="fw-bold fs-5">{{ activity.kecepatan_kmj }} km/j</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-3 rounded-3 bg-light">
+        <div class="small text-muted">Pace</div>
+        <div class="fw-bold fs-6">{{ activity.pace_label }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-3 rounded-3 border bg-white">
+    <div class="small text-muted fw-semibold mb-1">Catatan</div>
+    <p class="mb-0">{{ activity.catatan or 'Tidak ada catatan tambahan.' }}</p>
+  </div>
+</div>
+{% endblock %}

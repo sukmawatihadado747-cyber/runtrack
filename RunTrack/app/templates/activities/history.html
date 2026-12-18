@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Aktivitas{% endblock %}
+{% block page_title %}Riwayat Aktivitas{% endblock %}
+{% block page_subtitle %}Cari dan filter seluruh catatan aktivitas olahraga Anda{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('activities.index') }}" class="btn btn-sport btn-sm">
+  <i class="bi bi-plus-lg me-1"></i>Tambah Aktivitas
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter & Pencarian -->
+<div class="sport-card p-4 mb-4 animate-in">
+  <form method="GET" action="{{ url_for('activities.history') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label for="q" class="form-label fw-semibold small">Pencarian</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" id="q" name="q" class="form-control border-start-0" value="{{ filters.q }}" placeholder="Cari nama aktivitas atau catatan...">
+      </div>
+    </div>
+
+    <div class="col-md-2">
+      <label for="jenis" class="form-label fw-semibold small">Jenis Olahraga</label>
+      <select id="jenis" name="jenis" class="form-select">
+        <option value="">Semua</option>
+        {% for sport in sports %}
+          <option value="{{ sport }}" {{ 'selected' if filters.jenis == sport else '' }}>{{ sport }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <label for="tanggal_dari" class="form-label fw-semibold small">Dari Tanggal</label>
+      <input type="date" id="tanggal_dari" name="tanggal_dari" class="form-control" value="{{ filters.tanggal_dari }}">
+    </div>
+
+    <div class="col-md-2">
+      <label for="tanggal_sampai" class="form-label fw-semibold small">Sampai Tanggal</label>
+      <input type="date" id="tanggal_sampai" name="tanggal_sampai" class="form-control" value="{{ filters.tanggal_sampai }}">
+    </div>
+
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sport flex-grow-1">Filter</button>
+      <a href="{{ url_for('activities.history') }}" class="btn btn-light border rounded-3" title="Reset Filter">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Ringkasan Filter -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 animate-in delay-1">
+  <div class="small text-muted">
+    Menampilkan <strong>{{ activities|length }}</strong> aktivitas
+    &bull; Total Jarak: <strong class="text-success">{{ total_jarak }} km</strong>
+    &bull; Total Durasi: <strong>{{ total_durasi }} menit</strong>
+  </div>
+</div>
+
+<!-- Tabel Riwayat -->
+<div class="sport-card p-4 animate-in delay-2">
+  {% if activities %}
+    <div class="table-responsive">
+      <table class="table table-sport align-middle mb-0">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Tanggal</th>
+            <th>Nama Aktivitas</th>
+            <th>Jenis Olahraga</th>
+            <th>Jarak (KM)</th>
+            <th>Durasi (Menit)</th>
+            <th>Kecepatan</th>
+            <th>Catatan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in activities %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td class="text-nowrap fw-medium">{{ act.tanggal_display }}</td>
+              <td class="fw-semibold">{{ act.nama_aktivitas }}</td>
+              <td>
+                <span class="badge badge-sport {{ 'badge-lari' if act.jenis_olahraga == 'Lari' else 'badge-jalan' if act.jenis_olahraga == 'Jalan Kaki' else 'badge-sepeda' }}">
+                  {{ act.jenis_olahraga }}
+                </span>
+              </td>
+              <td class="fw-bold text-success">{{ act.jarak_km }} km</td>
+              <td>{{ act.durasi_menit }} mnt</td>
+              <td>{{ act.kecepatan_kmj }} km/jam</td>
+              <td>
+                <span class="text-muted small d-inline-block text-truncate" style="max-width: 180px;">
+                  {{ act.catatan or '-' }}
+                </span>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-light rounded-3 btn-detail-activity" data-id="{{ act.id }}" title="Detail">
+                  <i class="bi bi-eye text-success"></i>
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-light rounded-3 btn-edit-activity"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editActivityModal"
+                        data-id="{{ act.id }}"
+                        data-nama="{{ act.nama_aktivitas }}"
+                        data-jenis="{{ act.jenis_olahraga }}"
+                        data-tanggal="{{ act.tanggal_str }}"
+                        data-jarak="{{ act.jarak_km }}"
+                        data-durasi="{{ act.durasi_menit }}"
+                        data-catatan="{{ act.catatan or '' }}"
+                        title="Edit">
+                  <i class="bi bi-pencil text-primary"></i>
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-light rounded-3 btn-delete-activity"
+                        data-bs-toggle="modal"
+                        data-bs-target="#deleteActivityModal"
+                        data-id="{{ act.id }}"
+                        data-nama="{{ act.nama_aktivitas }}"
+                        title="Hapus">
+                  <i class="bi bi-trash text-danger"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-5">
+      <div class="kpi-icon kpi-icon-green mx-auto mb-3"><i class="bi bi-search"></i></div>
+      <h6 class="fw-bold">Tidak Ada Aktivitas Ditemukan</h6>
+      <p class="text-muted small mb-3">Coba ubah kata kunci pencarian atau rentang tanggal filter Anda.</p>
+      <a href="{{ url_for('activities.history') }}" class="btn btn-sport-outline btn-sm">Tampilkan Semua</a>
+    </div>
+  {% endif %}
+</div>
+
+{% include "partials/_activity_modals.html" %}
+{% endblock %}

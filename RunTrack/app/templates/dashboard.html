@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Ringkasan performa olahraga dan target mingguan Anda{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sport btn-sm d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#quickAddActivityModal">
+  <i class="bi bi-plus-lg"></i>
+  <span class="d-none d-sm-inline">Catat Aktivitas</span>
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="hero-banner mb-4 animate-in">
+  <div class="row align-items-center">
+    <div class="col-md-8 position-relative" style="z-index: 1;">
+      <span class="badge bg-white text-success fw-bold mb-2 px-3 py-1 rounded-pill">
+        <i class="bi bi-fire me-1"></i>RunTrack Sporty Overview
+      </span>
+      <h3 class="fw-bold mb-1">Halo, {{ current_user.nama }}! Siap berolahraga hari ini?</h3>
+      <p class="mb-0 opacity-90 small">
+        Terus jaga konsistensi latihan Anda. Total jarak semua olahraga tercatat:
+        <strong>{{ summary.total_jarak_semua }} km</strong>.
+      </p>
+    </div>
+    <div class="col-md-4 text-md-end mt-3 mt-md-0 position-relative" style="z-index: 1;">
+      <a href="{{ url_for('activities.index') }}" class="btn btn-light text-success fw-bold rounded-3 px-3 me-1">
+        <i class="bi bi-plus-circle me-1"></i>Aktivitas Baru
+      </a>
+      <a href="{{ url_for('goals.index') }}" class="btn btn-outline-light fw-semibold rounded-3 px-3">
+        <i class="bi bi-bullseye me-1"></i>Target
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3 animate-in delay-1">
+    <div class="sport-card sport-card-hover p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="kpi-label">Total Jarak Lari</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-signpost-split-fill"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.total_jarak_lari }} <small class="fs-6 fw-semibold text-muted">km</small></div>
+      <div class="small text-muted mt-1">Semua olahraga: {{ summary.total_jarak_semua }} km</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3 animate-in delay-2">
+    <div class="sport-card sport-card-hover p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="kpi-label">Jumlah Aktivitas</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-activity"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.jumlah_aktivitas }} <small class="fs-6 fw-semibold text-muted">sesi</small></div>
+      <div class="small text-muted mt-1">Rata-rata {{ summary.rata_rata_jarak }} km / sesi</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3 animate-in delay-3">
+    <div class="sport-card sport-card-hover p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="kpi-label">Total Durasi</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-stopwatch-fill"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.total_durasi_menit|round(1) }} <small class="fs-6 fw-semibold text-muted">mnt</small></div>
+      <div class="small text-muted mt-1">Setara {{ summary.total_durasi_human }}</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3 animate-in delay-4">
+    <div class="sport-card sport-card-hover p-3 h-100">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="kpi-label">Rata-rata Kecepatan</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-speedometer2"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.rata_rata_kecepatan }} <small class="fs-6 fw-semibold text-muted">km/jam</small></div>
+      <div class="small text-muted mt-1">Dihitung dari total jarak & waktu</div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart & Target Mingguan -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7 animate-in delay-2">
+    <div class="sport-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Grafik Aktivitas 7 Hari Terakhir</h6>
+          <small class="text-muted">Jarak tempuh harian (km)</small>
+        </div>
+        <a href="{{ url_for('main.reports') }}" class="btn btn-sm btn-light rounded-3 text-success fw-semibold">
+          Lihat Laporan <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div style="height: 260px;">
+        <canvas id="dashboardWeeklyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 animate-in delay-3">
+    <div class="sport-card p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Target Mingguan</h6>
+          <small class="text-muted">Progres otomatis minggu ini</small>
+        </div>
+        <a href="{{ url_for('goals.index') }}" class="btn btn-sm btn-sport-outline">Kelola</a>
+      </div>
+
+      {% if weekly_goals %}
+        <div class="d-flex flex-column gap-3 flex-grow-1">
+          {% for g in weekly_goals[:4] %}
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <div>
+                  <div class="fw-semibold small">{{ g.judul }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">
+                    {{ g.tipe_target }} ({{ g.jenis_olahraga }}) &bull; {{ g.periode_label }}
+                  </div>
+                </div>
+                <span class="badge {{ 'bg-success' if g.tercapai else 'bg-success-subtle text-success' }} rounded-pill">
+                  {{ g.persentase }}%
+                </span>
+              </div>
+              <div class="progress sport-progress my-2">
+                <div class="progress-bar {{ 'achieved' if g.tercapai else '' }}" role="progressbar" style="width: {{ g.persentase_bar }}%;"></div>
+              </div>
+              <div class="d-flex justify-content-between small text-muted">
+                <span>Tercapai: <strong>{{ g.nilai_tercapai }} {{ g.satuan }}</strong></span>
+                <span>Target: {{ g.nilai_target }} {{ g.satuan }}</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center my-auto py-4">
+          <div class="kpi-icon kpi-icon-green mx-auto mb-3"><i class="bi bi-bullseye"></i></div>
+          <h6 class="fw-bold">Belum Ada Target Mingguan</h6>
+          <p class="text-muted small mb-3">Buat target jarak, durasi, atau jumlah aktivitas agar latihan lebih terarah.</p>
+          <a href="{{ url_for('goals.index') }}" class="btn btn-sport btn-sm">Buat Target Mingguan</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Aktivitas Terbaru -->
+<div class="sport-card p-4 animate-in delay-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h6 class="fw-bold mb-0">Aktivitas Terbaru</h6>
+      <small class="text-muted">5 catatan olahraga terakhir Anda</small>
+    </div>
+    <a href="{{ url_for('activities.history') }}" class="btn btn-sm btn-light rounded-3 text-success fw-semibold">
+      Semua Riwayat <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+
+  {% if summary.recent_activities %}
+    <div class="table-responsive">
+      <table class="table table-sport align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Nama Aktivitas</th>
+            <th>Jenis</th>
+            <th>Jarak</th>
+            <th>Durasi</th>
+            <th>Kecepatan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in summary.recent_activities %}
+            <tr>
+              <td class="text-nowrap fw-medium">{{ act.tanggal_display }}</td>
+              <td>
+                <div class="fw-semibold">{{ act.nama_aktivitas }}</div>
+                {% if act.catatan %}
+                  <small class="text-muted text-truncate d-inline-block" style="max-width: 240px;">{{ act.catatan }}</small>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge-sport {{ 'badge-lari' if act.jenis_olahraga == 'Lari' else 'badge-jalan' if act.jenis_olahraga == 'Jalan Kaki' else 'badge-sepeda' }}">
+                  {{ act.jenis_olahraga }}
+                </span>
+              </td>
+              <td class="fw-semibold text-success">{{ act.jarak_km }} km</td>
+              <td>{{ act.durasi_menit }} mnt</td>
+              <td>{{ act.kecepatan_kmj }} km/jam</td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-light rounded-3 btn-detail-activity" data-id="{{ act.id }}" title="Lihat Detail">
+                  <i class="bi bi-eye text-success"></i>
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-4">
+      <p class="text-muted mb-3">Belum ada aktivitas olahraga yang dicatat.</p>
+      <button class="btn btn-sport btn-sm" data-bs-toggle="modal" data-bs-target="#quickAddActivityModal">
+        <i class="bi bi-plus-lg me-1"></i>Catat Aktivitas Pertama
+      </button>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Quick Add Activity Modal -->
+<div class="modal fade" id="quickAddActivityModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <form method="POST" action="{{ url_for('activities.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('main.dashboard') }}">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle-fill text-success me-2"></i>Catat Aktivitas Baru</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Nama Aktivitas</label>
+            <input type="text" name="nama_aktivitas" class="form-control" placeholder="Contoh: Lari Pagi di Taman Kota" maxlength="150" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Jenis Olahraga</label>
+              <select name="jenis_olahraga" class="form-select" required>
+                <option value="Lari">Lari</option>
+                <option value="Jalan Kaki">Jalan Kaki</option>
+                <option value="Bersepeda">Bersepeda</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Tanggal</label>
+              <input type="date" name="tanggal" class="form-control" value="{{ today_str }}" required>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Jarak Tempuh (KM)</label>
+              <input type="number" step="0.01" min="0.01" max="1000" name="jarak_km" class="form-control" placeholder="5.0" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Durasi (Menit)</label>
+              <input type="number" step="0.1" min="1" max="1440" name="durasi_menit" class="form-control" placeholder="30" required>
+            </div>
+          </div>
+          <div>
+            <label class="form-label fw-semibold small">Catatan</label>
+            <textarea name="catatan" rows="2" class="form-control" maxlength="1000" placeholder="Opsional"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-sport">Simpan Aktivitas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% include "partials/_activity_modals.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ctx = document.getElementById("dashboardWeeklyChart");
+  if (!ctx) return;
+  const chartData = {{ charts.weekly|tojson }};
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: chartData.labels,
+      datasets: [{
+        label: "Jarak (km)",
+        data: chartData.distances,
+        backgroundColor: "rgba(16, 185, 129, 0.85)",
+        borderColor: "#059669",
+        borderWidth: 1,
+        borderRadius: 8,
+        maxBarThickness: 36
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: "#f3f4f6" },
+          ticks: { callback: (val) => val + " km" }
+        },
+        x: {
+          grid: { display: false }
+        }
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

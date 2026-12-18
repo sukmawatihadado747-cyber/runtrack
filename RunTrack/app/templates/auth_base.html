@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Masuk{% endblock %} - RunTrack</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card row g-0 animate-in">
+      <div class="col-lg-5 auth-hero d-none d-lg-flex">
+        <div>
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="RunTrack" width="44" height="44">
+            <div>
+              <h4 class="fw-extrabold mb-0">RunTrack</h4>
+              <small class="opacity-75">Sport & Running Tracker</small>
+            </div>
+          </div>
+          <h2 class="fw-bold lh-base mb-3">Catat Setiap Langkah, Capai Target Olahragamu.</h2>
+          <p class="opacity-90 small mb-4">
+            Pantau jarak lari, durasi latihan, kecepatan rata-rata, serta progres target harian dan mingguan dalam satu dashboard modern.
+          </p>
+        </div>
+        <div class="d-flex flex-column gap-2 position-relative" style="z-index: 1;">
+          <div class="auth-feature-pill">
+            <i class="bi bi-activity me-2"></i> Pencatatan Lari, Jalan Kaki & Bersepeda
+          </div>
+          <div class="auth-feature-pill">
+            <i class="bi bi-bullseye me-2"></i> Progress Target Otomatis & Statistik Grafik
+          </div>
+          <div class="auth-feature-pill">
+            <i class="bi bi-file-earmark-pdf me-2"></i> Ekspor Laporan Latihan ke PDF
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7 p-4 p-md-5 bg-white">
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+          <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="RunTrack" width="36" height="36">
+          <span class="fw-bold fs-4">RunTrack</span>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 border-0 shadow-sm auto-dismiss" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block auth_content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

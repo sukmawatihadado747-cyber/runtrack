@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Profil Saya{% endblock %}
+{% block page_title %}Profil Saya{% endblock %}
+{% block page_subtitle %}Kelola informasi akun dan keamanan password Anda{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Kartu Informasi Akun -->
+  <div class="col-lg-4 animate-in">
+    <div class="sport-card p-4 text-center">
+      <div class="avatar-circle mx-auto mb-3" style="width: 78px; height: 78px; font-size: 2rem;">
+        {{ (user.nama[0] if user and user.nama else 'U')|upper }}
+      </div>
+      <h5 class="fw-bold mb-1">{{ user.nama }}</h5>
+      <p class="text-muted small mb-3">{{ user.email }}</p>
+
+      <div class="row g-2 text-start pt-3 border-top">
+        <div class="col-6">
+          <div class="p-2 rounded-3 bg-light">
+            <div class="small text-muted">Total Aktivitas</div>
+            <div class="fw-bold text-success">{{ summary.jumlah_aktivitas }} sesi</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-2 rounded-3 bg-light">
+            <div class="small text-muted">Total Jarak</div>
+            <div class="fw-bold text-success">{{ summary.total_jarak_semua }} km</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Edit Profil & Ubah Password -->
+  <div class="col-lg-8 d-flex flex-column gap-4 animate-in delay-1">
+    <div class="sport-card p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-person-lines-fill text-success me-2"></i>Perbarui Data Profil</h6>
+      <form method="POST" action="{{ url_for('main.profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_profile">
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="nama" class="form-label fw-semibold small">Nama Lengkap</label>
+            <input type="text" id="nama" name="nama" class="form-control" value="{{ user.nama }}" minlength="2" maxlength="100" required>
+          </div>
+          <div class="col-md-6">
+            <label for="email" class="form-label fw-semibold small">Alamat Email</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ user.email }}" maxlength="150" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-sport">
+          <i class="bi bi-save me-1"></i>Simpan Profil
+        </button>
+      </form>
+    </div>
+
+    <div class="sport-card p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill text-success me-2"></i>Ubah Password</h6>
+      <form method="POST" action="{{ url_for('main.profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_password">
+
+        <div class="mb-3">
+          <label for="current_password" class="form-label fw-semibold small">Password Saat Ini</label>
+          <input type="password" id="current_password" name="current_password" class="form-control" required>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="new_password" class="form-label fw-semibold small">Password Baru</label>
+            <input type="password" id="new_password" name="new_password" class="form-control" minlength="6" placeholder="Minimal 6 karakter" required>
+          </div>
+          <div class="col-md-6">
+            <label for="confirm_password" class="form-label fw-semibold small">Konfirmasi Password Baru</label>
+            <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="6" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-sport-outline">
+          <i class="bi bi-key me-1"></i>Perbarui Password
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

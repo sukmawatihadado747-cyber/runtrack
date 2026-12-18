@@ -1,0 +1,132 @@
+<!-- Modal Detail Aktivitas -->
+<div class="modal fade" id="activityDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-info-circle-fill text-success me-2"></i>Detail Aktivitas</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <div class="p-3 rounded-3 bg-light mb-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <h5 id="detailNama" class="fw-bold mb-1">-</h5>
+              <span id="detailJenis" class="badge badge-sport badge-lari">-</span>
+            </div>
+            <span id="detailTanggal" class="text-muted small fw-semibold">-</span>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="p-3 rounded-3 border">
+              <div class="small text-muted">Jarak Tempuh</div>
+              <div id="detailJarak" class="fw-bold fs-5 text-success">-</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 border">
+              <div class="small text-muted">Durasi</div>
+              <div id="detailDurasi" class="fw-bold fs-5">-</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 border">
+              <div class="small text-muted">Kecepatan Rata-rata</div>
+              <div id="detailKecepatan" class="fw-bold text-dark">-</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 border">
+              <div class="small text-muted">Pace</div>
+              <div id="detailPace" class="fw-bold text-dark">-</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="small text-muted fw-semibold mb-1">Catatan Latihan</div>
+          <p id="detailCatatan" class="mb-0 text-secondary bg-light p-3 rounded-3">-</p>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-light rounded-3 px-4" data-bs-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Aktivitas -->
+<div class="modal fade" id="editActivityModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <form id="editActivityForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-success me-2"></i>Edit Aktivitas</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Nama Aktivitas</label>
+            <input type="text" id="editNamaAktivitas" name="nama_aktivitas" class="form-control" maxlength="150" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Jenis Olahraga</label>
+              <select id="editJenisOlahraga" name="jenis_olahraga" class="form-select" required>
+                <option value="Lari">Lari</option>
+                <option value="Jalan Kaki">Jalan Kaki</option>
+                <option value="Bersepeda">Bersepeda</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Tanggal</label>
+              <input type="date" id="editTanggal" name="tanggal" class="form-control" required>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Jarak Tempuh (KM)</label>
+              <input type="number" step="0.01" min="0.01" max="1000" id="editJarakKm" name="jarak_km" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Durasi (Menit)</label>
+              <input type="number" step="0.1" min="1" max="1440" id="editDurasiMenit" name="durasi_menit" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold small">Catatan</label>
+            <textarea id="editCatatan" name="catatan" rows="3" class="form-control" maxlength="1000" placeholder="Opsional: kondisi cuaca, rute, atau perasaan latihan"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-sport">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Hapus Aktivitas -->
+<div class="modal fade" id="deleteActivityModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <form id="deleteActivityForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <div class="modal-body text-center p-4">
+          <div class="kpi-icon bg-danger-subtle text-danger mx-auto mb-3" style="width: 56px; height: 56px;">
+            <i class="bi bi-trash3-fill fs-4"></i>
+          </div>
+          <h5 class="fw-bold mb-2">Hapus Aktivitas?</h5>
+          <p class="text-muted small mb-4">Apakah Anda yakin ingin menghapus aktivitas <strong id="deleteActivityName">ini</strong>? Tindakan ini tidak dapat dibatalkan.</p>
+          <div class="d-flex gap-2 justify-content-center">
+            <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-danger rounded-3 px-3">Ya, Hapus</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

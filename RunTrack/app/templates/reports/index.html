@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% block title %}Statistik dan Laporan{% endblock %}
+{% block page_title %}Statistik dan Laporan{% endblock %}
+{% block page_subtitle %}Analisis perkembangan olahraga mingguan, bulanan, cetak & ekspor PDF{% endblock %}
+
+{% block topbar_actions %}
+<div class="d-flex gap-2 no-print">
+  <button type="button" onclick="window.print()" class="btn btn-sport-outline btn-sm">
+    <i class="bi bi-printer me-1"></i><span class="d-none d-sm-inline">Cetak Laporan</span>
+  </button>
+  <a href="{{ url_for('main.export_pdf') }}" class="btn btn-sport btn-sm">
+    <i class="bi bi-file-earmark-pdf-fill me-1"></i><span class="d-none d-sm-inline">Unduh PDF</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="print-only-header">
+  <h3 class="fw-bold text-success mb-0">RunTrack - Laporan Statistik Olahraga</h3>
+  <small class="text-muted">Atlet: {{ current_user.nama }} ({{ current_user.email }})</small>
+</div>
+
+<!-- 4 Summary KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3 animate-in delay-1">
+    <div class="sport-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="kpi-label">Total Jarak</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-map-fill"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.total_jarak_semua }} <small class="fs-6 text-muted">km</small></div>
+      <div class="small text-muted mt-1">Khusus lari: {{ summary.total_jarak_lari }} km</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3 animate-in delay-2">
+    <div class="sport-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="kpi-label">Total Durasi</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-clock-fill"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.total_durasi_menit|round(1) }} <small class="fs-6 text-muted">mnt</small></div>
+      <div class="small text-muted mt-1">{{ summary.total_durasi_human }}</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3 animate-in delay-3">
+    <div class="sport-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="kpi-label">Jumlah Aktivitas</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-check2-all"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.jumlah_aktivitas }} <small class="fs-6 text-muted">sesi</small></div>
+      <div class="small text-muted mt-1">Kecepatan rata-rata: {{ summary.rata_rata_kecepatan }} km/j</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3 animate-in delay-4">
+    <div class="sport-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="kpi-label">Rata-rata Jarak</span>
+        <div class="kpi-icon kpi-icon-green"><i class="bi bi-graph-up-arrow"></i></div>
+      </div>
+      <div class="kpi-value">{{ summary.rata_rata_jarak }} <small class="fs-6 text-muted">km</small></div>
+      <div class="small text-muted mt-1">Per sesi olahraga tercatat</div>
+    </div>
+  </div>
+</div>
+
+<!-- Grafik Mingguan & Bulanan -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6 animate-in delay-1">
+    <div class="sport-card p-4 h-100">
+      <div class="mb-3">
+        <h6 class="fw-bold mb-0">Perkembangan Mingguan (7 Hari Terakhir)</h6>
+        <small class="text-muted">Perbandingan jarak tempuh (km) dan durasi (menit)</small>
+      </div>
+      <div style="height: 280px;">
+        <canvas id="weeklyProgressChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6 animate-in delay-2">
+    <div class="sport-card p-4 h-100">
+      <div class="mb-3">
+        <h6 class="fw-bold mb-0">Perkembangan Bulanan (6 Bulan Terakhir)</h6>
+        <small class="text-muted">Total jarak tempuh per bulan (km)</small>
+      </div>
+      <div style="height: 280px;">
+        <canvas id="monthlyProgressChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Distribusi Jenis Olahraga & Ringkasan Target -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-4 animate-in delay-2">
+    <div class="sport-card p-4 h-100">
+      <div class="mb-3">
+        <h6 class="fw-bold mb-0">Distribusi Jenis Olahraga</h6>
+        <small class="text-muted">Proporsi jarak tempuh (km)</small>
+      </div>
+      <div style="height: 230px;">
+        <canvas id="sportDistributionChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8 animate-in delay-3">
+    <div class="sport-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Ringkasan Pencapaian Target</h6>
+          <small class="text-muted">Status target harian dan mingguan</small>
+        </div>
+        <div class="d-flex gap-2 no-print">
+          <button type="button" onclick="window.print()" class="btn btn-sm btn-light border rounded-3">
+            <i class="bi bi-printer me-1"></i>Cetak
+          </button>
+          <a href="{{ url_for('main.export_pdf') }}" class="btn btn-sm btn-sport">
+            <i class="bi bi-download me-1"></i>Unduh PDF
+          </a>
+        </div>
+      </div>
+
+      {% if goals %}
+        <div class="table-responsive">
+          <table class="table table-sport align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Target</th>
+                <th>Periode</th>
+                <th>Tercapai</th>
+                <th>Progres</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for g in goals %}
+                <tr>
+                  <td class="fw-semibold">{{ g.judul }} <small class="text-muted d-block">{{ g.jenis_olahraga }}</small></td>
+                  <td>{{ g.periode }}</td>
+                  <td>{{ g.nilai_tercapai }} / {{ g.nilai_target }} {{ g.satuan }}</td>
+                  <td style="min-width: 140px;">
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress sport-progress flex-grow-1" style="height: 8px;">
+                        <div class="progress-bar" style="width: {{ g.persentase_bar }}%;"></div>
+                      </div>
+                      <span class="small fw-bold">{{ g.persentase }}%</span>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">Belum ada target olahraga yang dibuat.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Tabel Rekap Aktivitas untuk Laporan -->
+<div class="sport-card p-4 animate-in delay-4">
+  <h6 class="fw-bold mb-1">Rekap Catatan Aktivitas</h6>
+  <small class="text-muted d-block mb-3">Menampilkan hingga 50 aktivitas terbaru untuk dicetak atau ditinjau</small>
+  {% if activities %}
+    <div class="table-responsive">
+      <table class="table table-sport align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Nama Aktivitas</th>
+            <th>Jenis</th>
+            <th>Jarak</th>
+            <th>Durasi</th>
+            <th>Kecepatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in activities %}
+            <tr>
+              <td class="text-nowrap">{{ act.tanggal_display }}</td>
+              <td class="fw-semibold">{{ act.nama_aktivitas }}</td>
+              <td>{{ act.jenis_olahraga }}</td>
+              <td class="text-success fw-bold">{{ act.jarak_km }} km</td>
+              <td>{{ act.durasi_menit }} mnt</td>
+              <td>{{ act.kecepatan_kmj }} km/jam</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">Belum ada data aktivitas yang tercatat.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const charts = {{ charts|tojson }};
+
+  // 1. Grafik Mingguan
+  const weeklyEl = document.getElementById("weeklyProgressChart");
+  if (weeklyEl) {
+    new Chart(weeklyEl, {
+      type: "bar",
+      data: {
+        labels: charts.weekly.labels,
+        datasets: [
+          {
+            label: "Jarak (km)",
+            data: charts.weekly.distances,
+            backgroundColor: "rgba(16, 185, 129, 0.85)",
+            borderRadius: 6,
+            yAxisID: "y"
+          },
+          {
+            label: "Durasi (menit)",
+            data: charts.weekly.durations,
+            type: "line",
+            borderColor: "#065f46",
+            backgroundColor: "rgba(6, 95, 70, 0.12)",
+            tension: 0.35,
+            fill: false,
+            yAxisID: "y1"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            position: "left",
+            title: { display: true, text: "Jarak (km)" },
+            grid: { color: "#f3f4f6" }
+          },
+          y1: {
+            beginAtZero: true,
+            position: "right",
+            title: { display: true, text: "Durasi (menit)" },
+            grid: { drawOnChartArea: false }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // 2. Grafik Bulanan
+  const monthlyEl = document.getElementById("monthlyProgressChart");
+  if (monthlyEl) {
+    new Chart(monthlyEl, {
+      type: "line",
+      data: {
+        labels: charts.monthly.labels,
+        datasets: [{
+          label: "Total Jarak (km)",
+          data: charts.monthly.distances,
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16, 185, 129, 0.15)",
+          borderWidth: 3,
+          pointBackgroundColor: "#059669",
+          pointRadius: 5,
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: "#f3f4f6" },
+            ticks: { callback: (val) => val + " km" }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // 3. Distribusi Jenis Olahraga
+  const sportEl = document.getElementById("sportDistributionChart");
+  if (sportEl) {
+    const totalSportDist = charts.sports.distances.reduce((a, b) => a + b, 0);
+    new Chart(sportEl, {
+      type: "doughnut",
+      data: {
+        labels: charts.sports.labels,
+        datasets: [{
+          data: totalSportDist > 0 ? charts.sports.distances : [1, 0, 0],
+          backgroundColor: totalSportDist > 0
+            ? ["#10b981", "#34d399", "#6b7280"]
+            : ["#e5e7eb", "#e5e7eb", "#e5e7eb"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => totalSportDist > 0 ? `${ctx.label}: ${ctx.raw} km` : "Belum ada data"
+            }
+          }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

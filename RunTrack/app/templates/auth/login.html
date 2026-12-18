@@ -1,0 +1,38 @@
+{% extends "auth_base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="mb-4">
+  <span class="badge badge-sport badge-lari mb-2">Selamat Datang Kembali</span>
+  <h3 class="fw-bold mb-1">Masuk ke RunTrack</h3>
+  <p class="text-muted small">Masukkan email dan password akun Anda untuk melanjutkan latihan.</p>
+</div>
+
+<form method="POST" action="{{ url_for('auth.login') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label for="email" class="form-label fw-semibold small">Alamat Email</label>
+    <div class="input-group">
+      <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+      <input type="email" id="email" name="email" class="form-control border-start-0" value="{{ email or '' }}" placeholder="nama@email.com" required autofocus>
+    </div>
+  </div>
+
+  <div class="mb-4">
+    <label for="password" class="form-label fw-semibold small">Password</label>
+    <div class="input-group">
+      <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+      <input type="password" id="password" name="password" class="form-control border-start-0" placeholder="Masukkan password Anda" required>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-sport w-100 py-2 mb-3">
+    <i class="bi bi-box-arrow-in-right me-2"></i>Login Sekarang
+  </button>
+
+  <div class="text-center small text-muted">
+    Belum memiliki akun?
+    <a href="{{ url_for('auth.register') }}" class="text-success fw-semibold text-decoration-none">Daftar Gratis</a>
+  </div>
+</form>
+{% endblock %}
